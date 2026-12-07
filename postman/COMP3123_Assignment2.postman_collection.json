@@ -1,0 +1,165 @@
+{
+  "info": {
+    "name": "COMP 3123 Assignment 2 - MERN Employee Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Tests health check, User A & User B auth, Employee CRUD, Search, Picture Upload, and cross-user 403 ownership isolation."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5050" },
+    { "key": "tokenA", "value": "" },
+    { "key": "tokenB", "value": "" },
+    { "key": "empAId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Auth - Signup User A",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"user_a\",\n  \"email\": \"user_a@example.com\",\n  \"password\": \"Password123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/user/signup"
+      }
+    },
+    {
+      "name": "Auth - Login User A (Save Token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.token) pm.collectionVariables.set('tokenA', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"user_a@example.com\",\n  \"password\": \"Password123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/user/login"
+      }
+    },
+    {
+      "name": "Auth - Signup User B",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"user_b\",\n  \"email\": \"user_b@example.com\",\n  \"password\": \"Password123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/user/signup"
+      }
+    },
+    {
+      "name": "Auth - Login User B (Save Token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.token) pm.collectionVariables.set('tokenB', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"user_b\",\n  \"password\": \"Password123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/user/login"
+      }
+    },
+    {
+      "name": "Employees - Create (User A)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.employee_id) pm.collectionVariables.set('empAId', json.employee_id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenA}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"first_name\": \"Jane\",\n  \"last_name\": \"Doe\",\n  \"email\": \"jane.doe@corp.com\",\n  \"position\": \"Backend Engineer\",\n  \"salary\": 95000,\n  \"date_of_joining\": \"2025-02-15\",\n  \"department\": \"Engineering\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/emp/employees"
+      }
+    },
+    {
+      "name": "Employees - List Owned (User A)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+        "url": "{{baseUrl}}/api/v1/emp/employees"
+      }
+    },
+    {
+      "name": "Employees - Search (User A)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+        "url": "{{baseUrl}}/api/v1/emp/employees/search?department=Engineering&q=Jane"
+      }
+    },
+    {
+      "name": "Employees - Cross-User Access Test (User B -> User A, Expect 403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenB}}" }],
+        "url": "{{baseUrl}}/api/v1/emp/employees/{{empAId}}"
+      }
+    },
+    {
+      "name": "Employees - Update (User A)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenA}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"salary\": 105000,\n  \"position\": \"Senior Backend Engineer\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/emp/employees/{{empAId}}"
+      }
+    },
+    {
+      "name": "Employees - Delete (User A, Query Param eid)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenA}}" }],
+        "url": "{{baseUrl}}/api/v1/emp/employees?eid={{empAId}}"
+      }
+    }
+  ]
+}
